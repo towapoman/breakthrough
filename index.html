@@ -115,21 +115,26 @@ legend { padding: 0; margin-bottom: 7px; font-size: 14px; color: var(--dust); }
 .score { font-weight: 900; font-size: 60px; line-height: 1; font-variant-numeric: tabular-nums; }
 .score small { font-size: 24px; color: var(--dust); margin-left: 5px; }
 /* dev tools */
-.dev-btn { width: auto; padding: 2px 11px 0; font: 800 15px/1 var(--body); }
-.dev-btn[aria-expanded="true"] { background: var(--ice); color: #04201f; }
 .dev {
-  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 66px);
-  left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
-  max-width: 440px; margin-inline: auto; padding: 12px; border-radius: 8px; background: rgba(9,13,14,.86);
-  display: grid; gap: 10px; font-size: 14px; max-height: 62%; overflow-y: auto;
+  position: fixed; left: 0; top: 0; border-radius: 8px; background: rgba(9,13,14,.8); overflow: hidden; font-size: 13px;
+  max-width: calc(100vw - 16px);
 }
-.dev .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.dev .bar {
+  display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; padding: 2px 12px 0; border-radius: 0;
+  background: none; cursor: grab; touch-action: none;
+}
+.dev .bar svg { flex: none; margin-top: -2px; color: var(--dust); }
+.dev .bar .fold { margin-left: auto; transition: transform .2s; }
+.dev .bar[aria-expanded="true"] .fold { transform: rotate(180deg); }
+.dev .bar:focus-visible { outline-offset: -3px; }
+.dev .body { display: grid; gap: 7px; width: 290px; max-width: 100%; max-height: min(320px, 55vh); padding: 0 10px 10px; overflow-y: auto; }
+.dev .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .dev button {
-  flex: 1 1 0; min-width: 0; min-height: 42px; padding: 3px 8px 0; border: 0; border-radius: 6px; cursor: pointer;
-  background: rgba(243,236,219,.13); color: var(--bone); font: 800 14px/1.1 var(--body);
+  flex: 1 1 0; min-width: 0; min-height: 36px; padding: 3px 5px 0; border: 0; border-radius: 6px; cursor: pointer;
+  background: rgba(243,236,219,.13); color: var(--bone); font: 800 13px/1.1 var(--body);
 }
 .dev button[aria-pressed="true"] { background: var(--ice); color: #04201f; }
-.dev .slide { display: grid; grid-template-columns: 74px minmax(0, 1fr) 58px; align-items: center; gap: 8px; }
+.dev .slide { display: grid; grid-template-columns: 56px minmax(0, 1fr) 50px; align-items: center; gap: 8px; }
 .dev input { width: 100%; height: 32px; margin: 0; accent-color: var(--ice); touch-action: none; }
 .dev output { text-align: right; font-variant-numeric: tabular-nums; }
 .dev .stat { color: var(--dust); font-variant-numeric: tabular-nums; }
@@ -145,13 +150,18 @@ button:focus-visible, input:focus-visible + span, .toggles input:focus-visible {
   <div class="plate depth"><span id="depth">0</span><small>m</small></div>
   <div class="right">
     <div class="plate lives" id="lives" role="img" aria-label="3 hits left"><i></i><i></i><i></i></div>
-    <button class="icon-btn dev-btn" id="devBtn" aria-expanded="false" aria-controls="dev" hidden>Dev</button>
     <button class="icon-btn" id="pause" aria-label="Pause">
       <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path fill="currentColor" d="M1 0h5v18H1zM10 0h5v18h-5z"/></svg>
     </button>
   </div>
 </div>
 <section class="dev" id="dev" aria-label="Dev tools" hidden>
+  <button class="bar" id="devBar" aria-expanded="false" aria-controls="devBody">
+    <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path fill="currentColor" d="M0 0h3v3H0zM5 0h3v3H5zM0 5.5h3v3H0zM5 5.5h3v3H5zM0 11h3v3H0zM5 11h3v3H5z"/></svg>
+    Dev
+    <svg class="fold" width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M1 1l5 5 5-5"/></svg>
+  </button>
+  <div class="body" id="devBody" hidden>
   <div class="row"><button id="devPrev">Previous stage</button><button id="devNext">Next stage</button></div>
   <label class="slide">Depth <input type="range" id="devDepth" min="0" max="4600" step="10"><output id="devDepthOut"></output></label>
   <div class="row" id="devSpeed" role="group" aria-label="Game speed">
@@ -160,6 +170,7 @@ button:focus-visible, input:focus-visible + span, .toggles input:focus-visible {
   <div class="row"><button id="devSafe">No damage</button><button id="devAuto">Autopilot</button><button id="devClear">No barriers</button></div>
   <label class="slide">Steering <input type="range" id="devSens" min="0.5" max="2" step="0.05"><output id="devSensOut"></output></label>
   <div class="stat" id="devStat"></div>
+  </div>
 </section>
 <div class="toast" id="toast" aria-live="polite"></div>
 <div class="hint plate" id="hint"></div>
@@ -586,7 +597,7 @@ let soundOn = store.get("sound", true);
 
 /* ---------- Dev tools ---------- */
 const onComputer = matchMedia("(hover: hover) and (pointer: fine)").matches;
-const dev = { on: store.get("dev", false), open: true, speed: 1, safe: false, auto: false, clear: false, sens: store.get("sens", 1) };
+const dev = { on: store.get("dev", false), open: store.get("devOpen", false), at: store.get("devAt", null), speed: 1, safe: false, auto: false, clear: false, sens: store.get("sens", 1) };
 
 /* ---------- Barrier shapes (same maths as shape() in the shader) ---------- */
 const HALF = 0, BAR = 1, HOLE = 2, CROSS = 3, DISC = 4, SLOT = 5, BLADES = 6, SEALED = 7, TWIN = 8;
@@ -948,9 +959,18 @@ $("sound").onchange = e => { soundOn = e.target.checked; store.set("sound", soun
 $("calm").onchange = e => { calm = e.target.checked; store.set("calm", calm); };
 /* Dev panel. Anything that makes a run easier marks it, so it never becomes a best score. */
 const cheating = () => dev.safe || dev.auto || dev.clear || dev.speed !== 1;
+/* Sits where it was last dropped, nudged so all of it stays on screen. */
+function placeDev() {
+  const box = $("dev"), w = box.offsetWidth, h = box.offsetHeight;
+  if (!w) return;
+  const [x, y] = dev.at || [innerWidth, $("hud").getBoundingClientRect().bottom + 8];
+  dev.x = clamp(x, 8, Math.max(8, innerWidth - w - 8)); dev.y = clamp(y, 8, Math.max(8, innerHeight - h - 8));
+  box.style.transform = `translate(${dev.x}px, ${dev.y}px)`;
+}
 function drawDev() {
   const live = dev.on && G.mode === "play";
-  $("devBtn").hidden = !dev.on; $("devBtn").setAttribute("aria-expanded", dev.open); $("dev").hidden = !(live && dev.open);
+  $("dev").hidden = !live; $("devBody").hidden = !dev.open; $("devBar").setAttribute("aria-expanded", dev.open);
+  placeDev();
   for (const [id, k] of [["devSafe", "safe"], ["devAuto", "auto"], ["devClear", "clear"]]) $(id).setAttribute("aria-pressed", dev[k]);
   for (const b of $("devSpeed").children) b.setAttribute("aria-pressed", +b.dataset.speed === dev.speed);
   $("devSens").value = dev.sens; $("devSensOut").textContent = dev.sens.toFixed(2) + "×";
@@ -967,7 +987,20 @@ function jump(d) {
 if (onComputer) $("how").textContent = "Steer through the gaps with the arrow keys, WASD or a mouse drag. Space or a click phases, P pauses.";
 $("devOn").checked = dev.on;
 $("devOn").onchange = e => { dev.on = e.target.checked; store.set("dev", dev.on); if (!dev.on) Object.assign(dev, { speed: 1, safe: false, auto: false, clear: false }); drawDev(); };
-$("devBtn").onclick = () => { dev.open = !dev.open; drawDev(); };
+/* Drag the bar to move the panel, tap it to open or fold. */
+let grab = null, dragged = false;
+$("devBar").addEventListener("pointerdown", e => { if (grab) return; $("devBar").setPointerCapture(e.pointerId); grab = { id: e.pointerId, px: e.clientX, py: e.clientY, x: dev.x, y: dev.y }; dragged = false; });
+$("devBar").addEventListener("pointermove", e => {
+  if (e.pointerId !== grab?.id) return;
+  const dx = e.clientX - grab.px, dy = e.clientY - grab.py;
+  if (!dragged && Math.hypot(dx, dy) < 7) return;
+  dragged = true; dev.at = [grab.x + dx, grab.y + dy]; placeDev();
+});
+const drop = e => { if (e.pointerId !== grab?.id) return; grab = null; if (dragged) { dev.at = [dev.x, dev.y]; store.set("devAt", dev.at); } };
+$("devBar").addEventListener("pointerup", drop); $("devBar").addEventListener("pointercancel", drop);
+$("devBar").onclick = e => { if (dragged && e.detail) return; dev.open = !dev.open; store.set("devOpen", dev.open); drawDev(); };
+$("dev").addEventListener("click", e => { if (e.detail) document.activeElement?.blur(); });   // give the keys back to the game
+addEventListener("resize", placeDev);
 $("devNext").onclick = () => jump((WORLDS[G.world + 1] || WORLDS[WORLDS.length - 1]).at);
 $("devPrev").onclick = () => jump(WORLDS[Math.max(0, G.dist - WORLDS[G.world].at > 60 ? G.world : G.world - 1)].at);
 $("devDepth").oninput = e => jump(+e.target.value);
@@ -978,7 +1011,7 @@ const meter = { t: 0, n: 0 };
 function devStats(ms) {
   meter.t += ms; meter.n++;
   if (meter.t < 400) return;
-  if (!$("dev").hidden) {
+  if (!$("dev").hidden && dev.open) {
     $("devStat").textContent = `${Math.round(1000*meter.n/meter.t)} fps, drawing ${W} × ${H}, ${(speedAt(G.dist)*dev.speed*G.slow).toFixed(1)} m/s`;
     if (document.activeElement !== $("devDepth") || dev.speed) $("devDepth").value = G.dist;
     $("devDepthOut").textContent = Math.floor(G.dist) + " m";
